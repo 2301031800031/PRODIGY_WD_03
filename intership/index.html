@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the game */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c; /* Dark background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #e2e8f0; /* Light text color */
+        }
+
+        .game-container {
+            background-color: #2d3748; /* Slightly lighter dark background for container */
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            width: 100%;
+            max-width: 400px; /* Max width for the game board */
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 0.5rem;
+            width: 100%; /* Make board responsive */
+            max-width: 300px; /* Max width for the actual grid */
+            margin: 1.5rem auto;
+            aspect-ratio: 1 / 1; /* Keep the board square */
+        }
+
+        .cell {
+            width: 100%;
+            height: 100%;
+            background-color: #4a5568; /* Darker cell background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3.5rem; /* Larger font size for X/O */
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease-in-out;
+            user-select: none; /* Prevent text selection */
+        }
+
+        .cell:hover {
+            background-color: #636b7a; /* Lighter hover effect */
+            transform: scale(1.02);
+        }
+
+        .cell.x {
+            color: #ef4444; /* Red for X */
+        }
+
+        .cell.o {
+            color: #3b82f6; /* Blue for O */
+        }
+
+        .status-display {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: #a0aec0; /* Lighter gray for status */
+        }
+
+        .reset-button {
+            background-color: #48bb78; /* Green for reset button */
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-size: 1.125rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease-in-out, box-shadow 0.2s ease-in-out;
+            border: none;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .reset-button:hover {
+            background-color: #38a169; /* Darker green on hover */
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px -1px rgba(0, 0, 0, 0.15), 0 3px 5px -1px rgba(0, 0, 0, 0.08);
+        }
+
+        .reset-button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .mode-selection {
+            margin-bottom: 1rem;
+        }
+
+        .mode-button {
+            background-color: #6366f1; /* Purple for mode buttons */
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out;
+            border: none;
+            margin: 0 0.5rem;
+        }
+
+        .mode-button:hover {
+            background-color: #4f46e5;
+        }
+
+        .mode-button.active {
+            background-color: #4338ca; /* Darker purple for active mode */
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 1.5rem;
+                margin: 1rem;
+            }
+            .cell {
+                font-size: 3rem; /* Adjust font size for smaller screens */
+            }
+            .status-display {
+                font-size: 1.25rem;
+            }
+            .reset-button {
+                padding: 0.6rem 1.2rem;
+                font-size: 1rem;
+            }
+            .mode-button {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.8rem;
+                margin: 0 0.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="text-3xl font-bold mb-4 text-white">Tic-Tac-Toe</h1>
+        <div class="mode-selection">
+            <button id="pvpModeButton" class="mode-button active">Player vs Player</button>
+            <button id="pvcModeButton" class="mode-button">Player vs AI</button>
+        </div>
+        <div id="status" class="status-display">Player X's Turn</div>
+        <div class="game-board" id="gameBoard">
+            <!-- Cells will be generated by JavaScript -->
+        </div>
+        <button id="resetButton" class="reset-button">Reset Game</button>
+    </div>
+
+    <script>
+        // Game state variables
+        const gameBoard = document.getElementById('gameBoard');
+        const statusDisplay = document.getElementById('status');
+        const resetButton = document.getElementById('resetButton');
+        const pvpModeButton = document.getElementById('pvpModeButton');
+        const pvcModeButton = document.getElementById('pvcModeButton');
+
+        let board = ['', '', '', '', '', '', '', '', '']; // Represents the 3x3 board
+        let currentPlayer = 'X'; // 'X' or 'O'
+        let gameActive = true; // True if the game is ongoing
+        let gameMode = 'PvP'; // 'PvP' for Player vs Player, 'PvC' for Player vs Computer
+
+        // Winning conditions (indices of cells that form a win)
+        const winningConditions = [
+            [0, 1, 2], // Top row
+            [3, 4, 5], // Middle row
+            [6, 7, 8], // Bottom row
+            [0, 3, 6], // Left column
+            [1, 4, 7], // Middle column
+            [2, 5, 8], // Right column
+            [0, 4, 8], // Diagonal from top-left
+            [2, 4, 6]  // Diagonal from top-right
+        ];
+
+        /**
+         * Initializes the game board by creating 9 cells and adding event listeners.
+         */
+        function initializeGame() {
+            // Clear any existing cells
+            gameBoard.innerHTML = '';
+            // Create 9 cells dynamically
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell', 'rounded-lg', 'shadow-md'); // Add Tailwind classes for rounded corners and shadow
+                cell.setAttribute('data-cell-index', i); // Store index for easy access
+                cell.addEventListener('click', handleCellClick);
+                gameBoard.appendChild(cell);
+            }
+            // Reset game state
+            resetGame();
+        }
+
+        /**
+         * Handles a click event on a game cell.
+         * @param {Event} event - The click event object.
+         */
+        function handleCellClick(event) {
+            const clickedCell = event.target;
+            const clickedCellIndex = parseInt(clickedCell.getAttribute('data-cell-index'));
+
+            // If the cell is already filled or the game is not active, or it's AI's turn in PvC mode, do nothing
+            if (board[clickedCellIndex] !== '' || !gameActive || (gameMode === 'PvC' && currentPlayer === 'O')) {
+                return;
+            }
+
+            // Process human player's move
+            makeMove(clickedCellIndex);
+        }
+
+        /**
+         * Makes a move on the board and updates the display.
+         * @param {number} index - The index of the cell to mark.
+         */
+        function makeMove(index) {
+            board[index] = currentPlayer;
+            const cellElement = gameBoard.children[index];
+            cellElement.textContent = currentPlayer;
+            cellElement.classList.add(currentPlayer.toLowerCase()); // Add 'x' or 'o' class for styling
+
+            // Check for game outcome
+            checkResult();
+
+            // If in PvC mode and game is active and it's AI's turn, trigger AI move
+            if (gameActive && gameMode === 'PvC' && currentPlayer === 'O') {
+                // Delay AI move slightly for better user experience
+                setTimeout(makeAIMove, 500);
+            }
+        }
+
+        /**
+         * Implements the AI's move logic (simple strategy).
+         * The AI (Player O) tries to:
+         * 1. Win if possible.
+         * 2. Block the opponent (Player X) from winning.
+         * 3. Take the center if available.
+         * 4. Take a corner if available.
+         * 5. Take any available spot.
+         */
+        function makeAIMove() {
+            let bestMove = -1;
+            const availableMoves = board.map((val, idx) => val === '' ? idx : -1).filter(idx => idx !== -1);
+
+            // 1. Check if AI can win
+            for (let i = 0; i < availableMoves.length; i++) {
+                const move = availableMoves[i];
+                board[move] = 'O'; // Try the move
+                if (checkWin('O')) {
+                    bestMove = move;
+                    board[move] = ''; // Undo the try
+                    makeMove(bestMove);
+                    return;
+                }
+                board[move] = ''; // Undo the try
+            }
+
+            // 2. Check if Player X can win and block them
+            for (let i = 0; i < availableMoves.length; i++) {
+                const move = availableMoves[i];
+                board[move] = 'X'; // Try the opponent's move
+                if (checkWin('X')) {
+                    bestMove = move;
+                    board[move] = ''; // Undo the try
+                    makeMove(bestMove);
+                    return;
+                }
+                board[move] = ''; // Undo the try
+            }
+
+            // 3. Take the center (index 4) if available
+            if (board[4] === '') {
+                bestMove = 4;
+            }
+            // 4. Take a corner if available
+            else {
+                const corners = [0, 2, 6, 8];
+                for (let i = 0; i < corners.length; i++) {
+                    if (board[corners[i]] === '') {
+                        bestMove = corners[i];
+                        break;
+                    }
+                }
+            }
+
+            // 5. Take any available spot
+            if (bestMove === -1 && availableMoves.length > 0) {
+                bestMove = availableMoves[0]; // Just take the first available spot
+            }
+
+            if (bestMove !== -1) {
+                makeMove(bestMove);
+            }
+        }
+
+        /**
+         * Checks if a given player has won on the current board.
+         * This is a helper for the AI logic.
+         * @param {string} player - The player to check ('X' or 'O').
+         * @returns {boolean} - True if the player has won, false otherwise.
+         */
+        function checkWin(player) {
+            for (let i = 0; i < winningConditions.length; i++) {
+                const winCondition = winningConditions[i];
+                let a = board[winCondition[0]];
+                let b = board[winCondition[1]];
+                let c = board[winCondition[2]];
+
+                if (a === player && b === player && c === player) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
+         * Checks if the current player has won or if the game is a draw.
+         * If not, switches to the next player.
+         */
+        function checkResult() {
+            if (checkWin(currentPlayer)) {
+                statusDisplay.textContent = `Player ${currentPlayer} Wins!`;
+                gameActive = false; // End the game
+                return;
+            }
+
+            // Check for a draw (if no empty cells and no winner)
+            let roundDraw = !board.includes('');
+            if (roundDraw) {
+                statusDisplay.textContent = 'It\'s a Draw!';
+                gameActive = false; // End the game
+                return;
+            }
+
+            // If no win or draw, switch to the next player
+            switchPlayer();
+        }
+
+        /**
+         * Switches the current player from 'X' to 'O' or vice versa.
+         */
+        function switchPlayer() {
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            statusDisplay.textContent = `Player ${currentPlayer}'s Turn`;
+        }
+
+        /**
+         * Resets the game to its initial state.
+         */
+        function resetGame() {
+            board = ['', '', '', '', '', '', '', '', '']; // Clear the board
+            currentPlayer = 'X'; // Reset to Player X
+            gameActive = true; // Set game to active
+            statusDisplay.textContent = `Player ${currentPlayer}'s Turn`; // Update status
+
+            // Clear markers from all cells
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.textContent = '';
+                cell.classList.remove('x', 'o'); // Remove styling classes
+            });
+
+            // If in PvC mode and AI is 'O' and it's AI's turn, trigger AI move
+            if (gameMode === 'PvC' && currentPlayer === 'O') {
+                setTimeout(makeAIMove, 500);
+            }
+        }
+
+        /**
+         * Sets the game mode to Player vs Player.
+         */
+        function setPvPMode() {
+            gameMode = 'PvP';
+            pvpModeButton.classList.add('active');
+            pvcModeButton.classList.remove('active');
+            resetGame();
+        }
+
+        /**
+         * Sets the game mode to Player vs Computer.
+         */
+        function setPvCMode() {
+            gameMode = 'PvC';
+            pvpModeButton.classList.remove('active');
+            pvcModeButton.classList.add('active');
+            resetGame();
+        }
+
+        // Event listeners
+        resetButton.addEventListener('click', resetGame);
+        pvpModeButton.addEventListener('click', setPvPMode);
+        pvcModeButton.addEventListener('click', setPvCMode);
+
+        // Initialize the game when the page loads
+        window.onload = initializeGame;
+    </script>
+</body>
+</html>
